@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_12_02_132709) do
+ActiveRecord::Schema[8.0].define(version: 2025_12_02_132821) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,29 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_132709) do
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
   end
 
+  create_table "course_enrollments", force: :cascade do |t|
+    t.integer "progress_percentage", default: 0, null: false
+    t.bigint "user_id", null: false
+    t.bigint "learning_course_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["learning_course_id"], name: "index_course_enrollments_on_learning_course_id"
+    t.index ["organization_id"], name: "index_course_enrollments_on_organization_id"
+    t.index ["user_id", "learning_course_id"], name: "index_course_enrollments_on_user_id_and_learning_course_id", unique: true
+    t.index ["user_id"], name: "index_course_enrollments_on_user_id"
+  end
+
+  create_table "course_lessons", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description"
+    t.integer "position", null: false
+    t.bigint "learning_course_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["learning_course_id"], name: "index_course_lessons_on_learning_course_id"
+  end
+
   create_table "friendly_id_slugs", force: :cascade do |t|
     t.string "slug", null: false
     t.integer "sluggable_id", null: false
@@ -83,6 +106,28 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_132709) do
     t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
     t.index ["sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_id"
     t.index ["sluggable_type"], name: "index_friendly_id_slugs_on_sluggable_type"
+  end
+
+  create_table "learning_courses", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description"
+    t.bigint "instructor_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instructor_id"], name: "index_learning_courses_on_instructor_id"
+    t.index ["organization_id"], name: "index_learning_courses_on_organization_id"
+  end
+
+  create_table "lesson_completions", force: :cascade do |t|
+    t.datetime "completed_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "course_lesson_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_lesson_id"], name: "index_lesson_completions_on_course_lesson_id"
+    t.index ["user_id", "course_lesson_id"], name: "index_lesson_completions_on_user_id_and_course_lesson_id", unique: true
+    t.index ["user_id"], name: "index_lesson_completions_on_user_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -288,6 +333,17 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_132709) do
     t.index ["target_type", "target_id"], name: "index_subscriptions_on_target"
   end
 
+  create_table "user_notes", force: :cascade do |t|
+    t.text "content", null: false
+    t.integer "video_timestamp"
+    t.bigint "user_id", null: false
+    t.bigint "course_lesson_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_lesson_id"], name: "index_user_notes_on_course_lesson_id"
+    t.index ["user_id"], name: "index_user_notes_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "provider", default: "email", null: false
     t.string "uid", default: "", null: false
@@ -350,12 +406,22 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_132709) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "course_enrollments", "learning_courses"
+  add_foreign_key "course_enrollments", "organizations"
+  add_foreign_key "course_enrollments", "users"
+  add_foreign_key "course_lessons", "learning_courses"
+  add_foreign_key "learning_courses", "organizations"
+  add_foreign_key "learning_courses", "users", column: "instructor_id"
+  add_foreign_key "lesson_completions", "course_lessons"
+  add_foreign_key "lesson_completions", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "user_notes", "course_lessons"
+  add_foreign_key "user_notes", "users"
   add_foreign_key "users_role_invites", "organizations"
   add_foreign_key "users_role_invites", "roles"
   add_foreign_key "users_roles", "organizations"
